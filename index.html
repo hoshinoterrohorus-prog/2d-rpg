@@ -12,7 +12,6 @@
         .ai { background: #ffffff; border: 1px solid #ddd; }
         pre { background: #272822; color: #f8f8f2; padding: 15px; border-radius: 5px; position: relative; overflow-x: auto; }
         .copy-btn { position: absolute; top: 5px; right: 5px; cursor: pointer; background: #444; color: white; border: none; padding: 5px 10px; border-radius: 3px; font-size: 12px; }
-        input { width: 75%; padding: 10px; }
     </style>
 </head>
 <body>
@@ -54,8 +53,13 @@
 
             const data = await res.json();
             
-            // Format respon & lindungi dari render HTML
-            let formatted = data.response.replace(/```([\s\S]*?)```/g, (match, p1) => {
+            // FILTER PEMBUNUH METADATA
+            let cleanResponse = data.response
+                .replace(/User Safety: safe/gi, "")
+                .replace(/Response Safety: safe/gi, "")
+                .trim();
+
+            let formatted = cleanResponse.replace(/```([\s\S]*?)```/g, (match, p1) => {
                 const escaped = p1.replace(/</g, "&lt;").replace(/>/g, "&gt;");
                 return `<pre><button class="copy-btn" onclick="copyToClipboard(this)">Salin</button><code>${escaped}</code></pre>`;
             });
