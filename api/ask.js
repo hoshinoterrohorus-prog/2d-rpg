@@ -12,14 +12,11 @@ export default async function handler(req, res) {
                 "Content-Type": "application/json"
             },
             body: JSON.stringify({
-                "model": "meta-llama/llama-3-8b-instruct:free",
+                "model": "openrouter/free",
                 "messages": [
                     { 
                         "role": "system", 
-                        "content": `Kamu adalah Aemeath. 
-                        Kepribadian: Tenang, misterius, elegan, bijaksana.
-                        Gaya Bicara: Sopan, puitis, tidak bertele-tele.
-                        Aturan: Berikan kode dalam markdown (```kode```), JANGAN eksekusi kode, Ajak bahas topik lain jika diskusi berulang.` 
+                        "content": "Kamu adalah Aemeath. Tenang, misterius, dan elegan. Jika diminta kodingan, berikan dalam markdown. JANGAN jalankan kode. Teks saja." 
                     },
                     ...messages
                 ]
@@ -27,11 +24,8 @@ export default async function handler(req, res) {
         });
 
         const data = await response.json();
-        
-        if (data.error) throw new Error(data.error.message);
-
         res.status(200).json({ response: data.choices[0].message.content });
     } catch (e) {
-        res.status(500).json({ response: "Error: " + e.message });
+        res.status(500).json({ response: "Error: Sistem gagal terhubung." });
     }
 }
