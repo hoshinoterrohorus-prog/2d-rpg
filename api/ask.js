@@ -1,9 +1,13 @@
 export default async function handler(req, res) {
+    if (req.method !== 'POST') {
+        return res.status(405).json({ error: "Method not allowed" });
+    }
+
+    const { prompt } = req.body;
     const apiKey = process.env.OPENROUTER_API_KEY;
-    
-    // Debug: Cek apakah key terdeteksi (tampilkan 4 karakter pertama)
+
     if (!apiKey) {
-        return res.status(500).json({ response: "Error: Variabel OPENROUTER_API_KEY kosong di server Vercel." });
+        return res.status(500).json({ response: "Error: API Key tidak ditemukan di server Vercel." });
     }
 
     try {
@@ -11,23 +15,35 @@ export default async function handler(req, res) {
             method: "POST",
             headers: {
                 "Authorization": `Bearer ${apiKey}`,
-                "Content-Type": "application/json"
+                "Content-Type": "application/json",
+                "HTTP-Referer": "https://spectre1.vercel.app/",
+                "X-Title": "Spectre AI"
             },
             body: JSON.stringify({
-                "model": "google/gemini-2.0-flash-exp:free",
-                "messages": [{ "role": "user", "content": req.body.prompt }]
+                "model": "openai/gpt-4o",
+                "messages": [
+                    { "role": "system", "content": "Kamu adalah Shorekeeper, asisten yang cerdas dan ramah." },
+                    { "role": "user", "content": prompt }
+                ]
             })
         });
 
         const data = await response.json();
-        
-        // Cek error spesifik dari OpenRouter
+
+        // Cek error dari OpenRouter
         if (data.error) {
-            return res.status(500).json({ response: "Error OpenRouter: " + data.error.message });
+            console.error("OpenRouter Error:", data.error);
+            return res.status(500).json({ response: `Error: ${data.error.message}` });
         }
 
-        res.status(200).json({ response: data.choices[0].message.content });
+        if (data.choices && data.choices.length > 0) {
+            res.status(200).json({ response: data.choices[0].message.content });
+        } else {
+            res.status(500).json({ response: "Error: Respon AI kosong." });
+        }
+
     } catch (e) {
-        res.status(500).json({ response: "Error sistem: " + e.message });
+        console.error("Server Error:", e);
+        res.status(500).json({ response: "Error: Sistem gagal terhubung ke AI." });
     }
 }
