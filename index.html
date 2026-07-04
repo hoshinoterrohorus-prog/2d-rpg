@@ -1,37 +1,58 @@
 <!DOCTYPE html>
-<html>
+<html lang="id">
+<head>
+    <style>
+        body { font-family: sans-serif; max-width: 600px; margin: auto; padding: 20px; }
+        #chatDisplay { height: 400px; overflow-y: auto; border: 1px solid #ddd; padding: 15px; border-radius: 10px; margin-bottom: 10px; background: #f9f9f9; }
+        .message { margin-bottom: 15px; padding: 10px; border-radius: 8px; }
+        .user { background: #dcf8c6; text-align: right; }
+        .ai { background: #ffffff; border: 1px solid #ddd; }
+        pre { background: #272822; color: #f8f8f2; padding: 15px; border-radius: 5px; position: relative; overflow-x: auto; }
+        .copy-btn { position: absolute; top: 5px; right: 5px; cursor: pointer; background: #444; color: white; border: none; padding: 5px 10px; border-radius: 3px; font-size: 12px; }
+        input { width: 80%; padding: 10px; }
+    </style>
+</head>
 <body>
-    <div id="chatDisplay" style="white-space: pre-wrap; height: 300px; overflow-y: scroll; border: 1px solid #ccc;"></div>
+    <div id="chatDisplay"></div>
     <input type="text" id="inputField" placeholder="Tanya tentang Wuthering Waves...">
     <button onclick="sendMessage()">Kirim</button>
 
     <script>
         let chatHistory = [];
 
+        function copyToClipboard(btn) {
+            const code = btn.nextElementSibling.innerText;
+            navigator.clipboard.writeText(code);
+            btn.innerText = "Tersalin!";
+            setTimeout(() => btn.innerText = "Salin", 2000);
+        }
+
         async function sendMessage() {
-            const inputField = document.getElementById('inputField');
-            const chatDisplay = document.getElementById('chatDisplay');
-            const userInput = inputField.value;
-            
-            if (!userInput) return;
+            const input = document.getElementById('inputField');
+            const display = document.getElementById('chatDisplay');
+            const text = input.value;
+            if (!text) return;
 
-            // Tambah pesan user ke layar dan history
-            chatDisplay.innerText += "\nRover: " + userInput;
-            chatHistory.push({ role: "user", content: userInput });
-            inputField.value = "";
+            display.innerHTML += `<div class="message user"><b>Rover:</b> ${text}</div>`;
+            chatHistory.push({ role: "user", content: text });
+            input.value = "";
 
-            // Kirim ke API
-            const response = await fetch('/api/ask', {
+            const res = await fetch('/api/ask', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ messages: chatHistory })
             });
 
-            const data = await response.json();
+            const data = await res.json();
+            
+            // Format respon AI: deteksi blok kode
+            let formatted = data.response.replace(/```([\s\S]*?)```/g, (match, p1) => {
+                return `<pre><button class="copy-btn" onclick="copyToClipboard(this)">Salin</button><code>${p1.trim()}</code></pre>`;
+            });
 
-            // Tambah jawaban AI ke layar dan history
-            chatDisplay.innerText += "\nShorekeeper: " + data.response;
+            display.innerHTML += `<div class="message ai"><b>Shorekeeper:</b> ${formatted.replace(/\n/g, '<br>')}</div>`;
             chatHistory.push({ role: "assistant", content: data.response });
+            display.scrollTop = display.scrollHeight;
         }
     </script>
 </body>
