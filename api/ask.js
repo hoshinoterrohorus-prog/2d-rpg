@@ -1,40 +1,31 @@
 export default async function handler(req, res) {
-    if (req.method !== 'POST') return res.status(405).json({ error: "Method not allowed" });
-
     const { messages, systemPrompt } = req.body;
-    
-    // Gunakan timeout agar fetch tidak menggantung terlalu lama
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 10000); // 10 detik
+    // Kita siapkan daftar model cadangan
+    const models = ["openrouter/free", "meta-llama/llama-3-8b-instruct:free", "google/gemini-2.0-flash-exp:free"];
 
-    try {
-        const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-            method: "POST",
-            headers: { 
-                "Authorization": `Bearer ${process.env.OPENROUTER_API_KEY}`,
-                "Content-Type": "application/json" 
-            },
-            body: JSON.stringify({
-                "model": "openrouter/free",
-                "messages": [{ "role": "system", "content": systemPrompt }, ...messages]
-            }),
-            signal: controller.signal
-        });
+    for (const model of models) {
+        try {
+            const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+                method: "POST",
+                headers: { 
+                    "Authorization": `Bearer ${process.env.OPENROUTER_API_KEY}`,
+                    "Content-Type": "application/json" 
+                },
+                body: JSON.stringify({
+                    "model": model,
+                    "messages": [{ "role": "system", "content": systemPrompt }, ...messages]
+                })
+            });
 
-        clearTimeout(timeout);
-
-        const data = await response.json();
-        
-        if (!response.ok) {
-            console.error("OpenRouter Error:", data);
-            return res.status(500).json({ response: "API menolak request. Cek log Vercel untuk detail." });
+            if (response.ok) {
+                const data = await response.json();
+                const reply = data.choices[0].message.content.replace(/User Safety: safe|Response Safety: safe/gi, "").trim();
+                return res.status(200).json({ response: reply });
+            }
+        } catch (e) {
+            continue; // Kalau model ini gagal, dia lanjut otomatis ke model berikutnya
         }
-
-        const reply = data.choices[0].message.content.replace(/User Safety: safe|Response Safety: safe/gi, "").trim();
-        return res.status(200).json({ response: reply });
-
-    } catch (e) {
-        clearTimeout(timeout);
-        return res.status(500).json({ response: "Error: " + (e.name === 'AbortError' ? "Timeout" : e.message) });
     }
+
+    res.status(500).json({ response: "Sedang sibuk, coba kirim ulang pesanmu ya." });
 }
