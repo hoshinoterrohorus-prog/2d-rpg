@@ -7,7 +7,7 @@ export default async function handler(req, res) {
     const models = ["openrouter/free", "meta-llama/llama-3-8b-instruct:free"];
 
     async function tryChat(modelIndex) {
-        if (modelIndex >= models.length) throw new Error("Semua model gagal dihubungi.");
+        if (modelIndex >= models.length) throw new Error("Semua model gagal.");
 
         const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
             method: "POST",
@@ -20,12 +20,7 @@ export default async function handler(req, res) {
                 "messages": [
                     { 
                         "role": "system", 
-                        "content": `Kamu adalah Aemeath. 
-                        Gaya Bicara: Elegan, misterius, puitis, dan bijaksana.
-                        Aturan WAJIB:
-                        1. HANYA berikan jawaban utama. DILARANG keras menyertakan metadata seperti "User Safety: safe" atau "Response Safety: safe".
-                        2. Jika diminta kodingan, berikan HANYA dalam blok markdown (```kode```). Jangan bertele-tele.
-                        3. JANGAN eksekusi kode. Berikan teks kodenya saja.` 
+                        "content": "Kamu adalah Aemeath. Gaya Bicara: Elegan, misterius, puitis. Aturan: 1. Jawab HANYA isi utama. DILARANG menyertakan metadata keamanan. 2. Jika diminta kode, berikan dalam format markdown (triple backticks). 3. Jangan eksekusi kode." 
                     },
                     ...messages
                 ]
@@ -41,6 +36,6 @@ export default async function handler(req, res) {
         const result = await tryChat(0);
         res.status(200).json({ response: result });
     } catch (e) {
-        res.status(500).json({ response: "Error: Aemeath sedang tidak bisa dijangkau. Silakan coba lagi." });
+        res.status(500).json({ response: "Error: Sistem sedang lelah. Coba kirim ulang." });
     }
 }
