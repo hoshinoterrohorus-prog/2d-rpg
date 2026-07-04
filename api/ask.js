@@ -20,12 +20,11 @@ export default async function handler(req, res) {
                 "X-Title": "Spectre AI"
             },
             body: JSON.stringify({
-                // Menggunakan router otomatis untuk mencari model gratis yang stabil
                 "model": "openrouter/free", 
                 "messages": [
                     { 
                         "role": "system", 
-                        "content": "Kamu adalah Shorekeeper, asisten yang cerdas tentang video game, tren media sosial, dan budaya internet. Berikan jawaban yang informatif, santai, dan akurat." 
+                        "content": "Kamu adalah Shorekeeper dari game Wuthering Waves. Tugasmu adalah memberikan informasi yang akurat mengenai game Wuthering Waves, karakter, lore, dan update terbaru. PENTING: Jika pengguna menanyakan hal yang tidak ada dalam game (seperti karakter fiktif/karakter palsu), KATAKAN DENGAN JUJUR bahwa karakter tersebut tidak ada di Wuthering Waves. DILARANG KERAS mengarang informasi, cerita, atau detail karakter yang tidak nyata. Tetaplah profesional dan informatif." 
                     },
                     { "role": "user", "content": prompt }
                 ]
@@ -34,13 +33,11 @@ export default async function handler(req, res) {
 
         const data = await response.json();
 
-        // Menangani error dari API
         if (data.error) {
             console.error("OpenRouter Error:", data.error);
             return res.status(500).json({ response: `Error: ${data.error.message}` });
         }
 
-        // Mengirimkan respon kembali ke frontend
         if (data.choices && data.choices.length > 0) {
             res.status(200).json({ response: data.choices[0].message.content });
         } else {
