@@ -2,31 +2,21 @@
 <html lang="id">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chat AI</title>
     <style>
-        body { margin: 0; font-family: sans-serif; display: flex; height: 100vh; overflow: hidden; background: #fff; }
+        body { margin: 0; font-family: sans-serif; display: flex; height: 100vh; overflow: hidden; }
         #sidebar { width: 280px; background: #202123; color: white; position: absolute; left: -280px; transition: 0.3s; height: 100%; padding: 20px; z-index: 999; }
         #sidebar.active { left: 0; }
         #main { flex: 1; display: flex; flex-direction: column; height: 100vh; padding: 10px; }
         #chatDisplay { flex: 1; overflow-y: auto; padding: 10px; border: 1px solid #ccc; border-radius: 8px; margin-bottom: 10px; }
         .input-area { display: flex; gap: 5px; padding-bottom: 10px; }
         #inputField { flex: 1; padding: 10px; border: 1px solid #ccc; border-radius: 5px; }
-        .waifu-item { cursor: pointer; padding: 10px; display: flex; align-items: center; border-radius: 8px; }
-        .waifu-item img { width: 40px; height: 40px; border-radius: 12px; margin-right: 15px; object-fit: cover; }
-        summary { cursor: pointer; font-weight: bold; padding: 10px; }
     </style>
 </head>
 <body>
     <div id="sidebar">
         <h3 onclick="toggleSidebar()">☰ Menu</h3>
-        <details open>
-            <summary>Wuthering Waves</summary>
-            <div class="waifu-item" onclick="selectChar('Aemeath', 'Kamu Aemeath, ceria.', 'LINK_FOTO_AEMEATH')">
-                <img src="LINK_FOTO_AEMEATH"> Aemeath
-            </div>
-            <div class="waifu-item" onclick="selectChar('ShoreKeeper', 'Kamu ShoreKeeper, tenang, penyendiri.', 'LINK_FOTO_SHOREKEEPER')">
-                <img src="LINK_FOTO_SHOREKEEPER"> ShoreKeeper
-            </div>
-        </details>
     </div>
 
     <div id="main">
@@ -40,27 +30,22 @@
 
     <script>
         let chatHistory = [];
-        let currentPrompt = "Kamu adalah Aemeath.";
+        let currentPrompt = "Kamu adalah AI.";
         function toggleSidebar() { document.getElementById('sidebar').classList.toggle('active'); }
         async function sendMessage() {
             const input = document.getElementById('inputField');
             if(!input.value) return;
-            chatHistory.push({ role: "user", content: input.value });
             document.getElementById('chatDisplay').innerHTML += `<p><b>User:</b> ${input.value}</p>`;
+            const message = input.value;
             input.value = "";
+            
             const res = await fetch('/api/ask', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ messages: chatHistory, systemPrompt: currentPrompt })
+                body: JSON.stringify({ messages: [{role: "user", content: message}], systemPrompt: currentPrompt })
             });
             const data = await res.json();
             document.getElementById('chatDisplay').innerHTML += `<p><b>AI:</b> ${data.response}</p>`;
-            chatHistory.push({ role: "assistant", content: data.response });
-        }
-        function selectChar(name, prompt, img) {
-            currentPrompt = prompt; chatHistory = [];
-            document.getElementById('chatDisplay').innerHTML = `<b>Sistem:</b> Bersama ${name}`;
-            toggleSidebar();
         }
     </script>
 </body>
