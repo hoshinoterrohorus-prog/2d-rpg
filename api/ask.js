@@ -4,26 +4,22 @@ export default async function handler(req, res) {
     const { messages } = req.body;
     const apiKey = process.env.OPENROUTER_API_KEY;
 
-    // Tambahan: Pengecekan API Key
-    if (!apiKey) {
-        return res.status(500).json({ response: "Error: API Key tidak ditemukan di environment variables." });
-    }
-
     try {
         const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
             method: "POST",
             headers: {
                 "Authorization": `Bearer ${apiKey}`,
-                "Content-Type": "application/json",
-                "HTTP-Referer": "https://hoshinoterrohorus-progs-projects.vercel.app/", // Tambahkan ini
-                "X-Title": "Aemeath AI" // Tambahkan ini
+                "Content-Type": "application/json"
             },
             body: JSON.stringify({
-                "model": "openrouter/auto", // Gunakan 'auto' agar lebih stabil
+                "model": "meta-llama/llama-3-8b-instruct:free",
                 "messages": [
                     { 
                         "role": "system", 
-                        "content": "Kamu adalah Aemeath, elegan dan misterius. Jawab singkat dan gunakan markdown untuk kode."
+                        "content": `Kamu adalah Aemeath. 
+                        Kepribadian: Tenang, misterius, elegan, bijaksana.
+                        Gaya Bicara: Sopan, puitis, tidak bertele-tele.
+                        Aturan: Berikan kode dalam markdown (```kode```), JANGAN eksekusi kode, Ajak bahas topik lain jika diskusi berulang.` 
                     },
                     ...messages
                 ]
@@ -32,13 +28,10 @@ export default async function handler(req, res) {
 
         const data = await response.json();
         
-        if (data.error) {
-            throw new Error(data.error.message || "Gagal dari OpenRouter");
-        }
+        if (data.error) throw new Error(data.error.message);
 
         res.status(200).json({ response: data.choices[0].message.content });
     } catch (e) {
-        console.error("Error Detail:", e);
         res.status(500).json({ response: "Error: " + e.message });
     }
 }
