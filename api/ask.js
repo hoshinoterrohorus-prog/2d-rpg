@@ -20,8 +20,8 @@ export default async function handler(req, res) {
                 "X-Title": "Spectre AI"
             },
             body: JSON.stringify({
-                // Menggunakan model gratis yang sangat cerdas saat ini
-                "model": "meta-llama/llama-3.3-70b-instruct:free", 
+                // Menggunakan router otomatis untuk mencari model gratis yang stabil
+                "model": "openrouter/free", 
                 "messages": [
                     { 
                         "role": "system", 
@@ -34,11 +34,13 @@ export default async function handler(req, res) {
 
         const data = await response.json();
 
+        // Menangani error dari API
         if (data.error) {
             console.error("OpenRouter Error:", data.error);
             return res.status(500).json({ response: `Error: ${data.error.message}` });
         }
 
+        // Mengirimkan respon kembali ke frontend
         if (data.choices && data.choices.length > 0) {
             res.status(200).json({ response: data.choices[0].message.content });
         } else {
