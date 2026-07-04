@@ -15,25 +15,16 @@
     </style>
 </head>
 <body>
-
     <div class="chat-header">
         <img src="https://raw.githubusercontent.com/hoshinoterrohorus-prog/AiImages/refs/heads/main/16be65d38b1552e1fa8c3bb7d1c8c135.jpg" class="avatar">
         <b>Aemeath</b>
     </div>
-
     <div id="chatDisplay"></div>
     <input type="text" id="inputField" placeholder="Berbicaralah pada Aemeath...">
     <button onclick="sendMessage()">Kirim</button>
 
     <script>
         let chatHistory = [];
-
-        function copyToClipboard(btn) {
-            const code = btn.nextElementSibling.innerText;
-            navigator.clipboard.writeText(code);
-            btn.innerText = "Tersalin!";
-            setTimeout(() => btn.innerText = "Salin", 2000);
-        }
 
         async function sendMessage() {
             const input = document.getElementById('inputField');
@@ -45,28 +36,37 @@
             chatHistory.push({ role: "user", content: text });
             input.value = "";
 
-            const res = await fetch('/api/ask', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ messages: chatHistory })
-            });
+            async function fetchWithRetry() {
+                const res = await fetch('/api/ask', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ messages: chatHistory })
+                });
+                const data = await res.json();
+                
+                // Logika: Jika jawaban kosong atau mengandung metadata sampah, ulangi otomatis
+                if (!data.response || data.response.includes("Safety") || data.response.trim() === "") {
+                    return await fetchWithRetry();
+                }
+                return data.response;
+            }
 
-            const data = await res.json();
-            
-            // FILTER PEMBUNUH METADATA
-            let cleanResponse = data.response
-                .replace(/User Safety: safe/gi, "")
-                .replace(/Response Safety: safe/gi, "")
-                .trim();
+            const finalResponse = await fetchWithRetry();
 
-            let formatted = cleanResponse.replace(/```([\s\S]*?)```/g, (match, p1) => {
+            let formatted = finalResponse.replace(/```([\s\S]*?)```/g, (match, p1) => {
                 const escaped = p1.replace(/</g, "&lt;").replace(/>/g, "&gt;");
                 return `<pre><button class="copy-btn" onclick="copyToClipboard(this)">Salin</button><code>${escaped}</code></pre>`;
             });
 
             display.innerHTML += `<div class="message ai"><b>Aemeath:</b> ${formatted.replace(/\n/g, '<br>')}</div>`;
-            chatHistory.push({ role: "assistant", content: data.response });
+            chatHistory.push({ role: "assistant", content: finalResponse });
             display.scrollTop = display.scrollHeight;
+        }
+
+        function copyToClipboard(btn) {
+            navigator.clipboard.writeText(btn.nextElementSibling.innerText);
+            btn.innerText = "Tersalin!";
+            setTimeout(() => btn.innerText = "Salin", 2000);
         }
     </script>
 </body>
