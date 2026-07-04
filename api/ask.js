@@ -20,7 +20,8 @@ export default async function handler(req, res) {
                 "X-Title": "Spectre AI"
             },
             body: JSON.stringify({
-                "model": "openai/gpt-4o",
+                // Menggunakan model gratis yang stabil
+                "model": "google/gemini-2.0-flash-lite-preview-02-05:free",
                 "messages": [
                     { "role": "system", "content": "Kamu adalah Shorekeeper, asisten yang cerdas dan ramah." },
                     { "role": "user", "content": prompt }
@@ -30,7 +31,6 @@ export default async function handler(req, res) {
 
         const data = await response.json();
 
-        // Cek error dari OpenRouter
         if (data.error) {
             console.error("OpenRouter Error:", data.error);
             return res.status(500).json({ response: `Error: ${data.error.message}` });
