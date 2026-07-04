@@ -7,7 +7,7 @@ export default async function handler(req, res) {
     const apiKey = process.env.OPENROUTER_API_KEY;
 
     if (!apiKey) {
-        return res.status(500).json({ response: "Error: API Key tidak ditemukan di server Vercel." });
+        return res.status(500).json({ response: "Error: API Key tidak ditemukan." });
     }
 
     try {
@@ -20,10 +20,13 @@ export default async function handler(req, res) {
                 "X-Title": "Spectre AI"
             },
             body: JSON.stringify({
-                // Menggunakan model gratis yang stabil
-                "model": "google/gemini-2.0-flash-lite-preview-02-05:free",
+                // Model Gemma dengan kapasitas pengetahuan luas
+                "model": "google/gemma-4-31b-it:free",
                 "messages": [
-                    { "role": "system", "content": "Kamu adalah Shorekeeper, asisten yang cerdas dan ramah." },
+                    { 
+                        "role": "system", 
+                        "content": "Kamu adalah Shorekeeper, asisten yang sangat cerdas tentang dunia video game, tren media sosial, dan budaya internet. Berikan jawaban yang informatif, santai, dan up-to-date. Jika ditanya soal game, berikan tips atau detail yang akurat." 
+                    },
                     { "role": "user", "content": prompt }
                 ]
             })
