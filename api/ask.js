@@ -20,12 +20,12 @@ export default async function handler(req, res) {
                 "X-Title": "Spectre AI"
             },
             body: JSON.stringify({
-                // Model Gemma dengan kapasitas pengetahuan luas
-                "model": "google/gemma-4-31b-it:free",
+                // Menggunakan model gratis yang sangat cerdas saat ini
+                "model": "meta-llama/llama-3.3-70b-instruct:free", 
                 "messages": [
                     { 
                         "role": "system", 
-                        "content": "Kamu adalah Shorekeeper, asisten yang sangat cerdas tentang dunia video game, tren media sosial, dan budaya internet. Berikan jawaban yang informatif, santai, dan up-to-date. Jika ditanya soal game, berikan tips atau detail yang akurat." 
+                        "content": "Kamu adalah Shorekeeper, asisten yang cerdas tentang video game, tren media sosial, dan budaya internet. Berikan jawaban yang informatif, santai, dan akurat." 
                     },
                     { "role": "user", "content": prompt }
                 ]
