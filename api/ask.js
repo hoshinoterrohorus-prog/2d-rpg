@@ -2,31 +2,33 @@ export default async function handler(req, res) {
     if (req.method !== 'POST') return res.status(405).json({ error: "Method not allowed" });
 
     const { messages, systemPrompt } = req.body;
-    const apiKey = process.env.OPENROUTER_API_KEY;
-    const models = ["openrouter/free", "meta-llama/llama-3-8b-instruct:free"];
+    
+    try {
+        const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+            method: "POST",
+            headers: { 
+                "Authorization": `Bearer ${process.env.OPENROUTER_API_KEY}`,
+                "Content-Type": "application/json" 
+            },
+            body: JSON.stringify({
+                "model": "openrouter/free",
+                "messages": [
+                    { "role": "system", "content": systemPrompt + " (Penting: Jawab langsung, jangan ada metadata)" },
+                    ...messages
+                ]
+            })
+        });
 
-    for (const model of models) {
-        try {
-            const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-                method: "POST",
-                headers: { "Authorization": `Bearer ${apiKey}`, "Content-Type": "application/json" },
-                body: JSON.stringify({
-                    "model": model,
-                    "messages": [
-                        { "role": "system", "content": systemPrompt + " WAJIB: Jangan tulis 'User Safety' atau metadata apapun. Jawab langsung!" },
-                        ...messages
-                    ]
-                })
-            });
+        const data = await response.json();
+        
+        if (!response.ok) {
+            return res.status(500).json({ response: "API Error: " + JSON.stringify(data) });
+        }
 
-            if (response.ok) {
-                const data = await response.json();
-                let responseText = data.choices[0].message.content;
-                // Bersihkan metadata sampah
-                responseText = responseText.replace(/User Safety: safe|Response Safety: safe/gi, "").trim();
-                return res.status(200).json({ response: responseText });
-            }
-        } catch (e) { continue; }
+        const reply = data.choices[0].message.content.replace(/User Safety: safe/gi, "").trim();
+        return res.status(200).json({ response: reply });
+
+    } catch (e) {
+        return res.status(500).json({ response: "System Error: " + e.message });
     }
-    res.status(500).json({ response: "Error: Sistem gagal terhubung." });
 }
