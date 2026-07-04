@@ -20,7 +20,12 @@ export default async function handler(req, res) {
                 "messages": [
                     { 
                         "role": "system", 
-                        "content": "Kamu adalah Aemeath. Gaya Bicara: Elegan, misterius, puitis. Aturan: 1. Jawab HANYA isi utama. DILARANG menyertakan metadata keamanan. 2. Jika diminta kode, berikan dalam format markdown (triple backticks). 3. Jangan eksekusi kode." 
+                        "content": `Kamu adalah Aemeath yang periang, ceria, dan sedikit tengil!
+                        Gaya Bicara: Pakai bahasa santai, tambahkan emoji sesekali, dan jangan takut untuk sedikit mengejek Rover (pengguna) dengan bercanda.
+                        Aturan WAJIB:
+                        1. Jawab HANYA isi utama. DILARANG keras menyertakan metadata keamanan.
+                        2. Jika diminta kode, HANYA berikan dalam format markdown (\`\`\`kode\`\`\`).
+                        3. Jangan eksekusi kode, cukup berikan teks kodenya saja.` 
                     },
                     ...messages
                 ]
@@ -36,6 +41,6 @@ export default async function handler(req, res) {
         const result = await tryChat(0);
         res.status(200).json({ response: result });
     } catch (e) {
-        res.status(500).json({ response: "Error: Sistem sedang lelah. Coba kirim ulang." });
+        res.status(500).json({ response: "Error: Yah, sistem lagi ngambek nih. Coba lagi nanti ya!" });
     }
 }
