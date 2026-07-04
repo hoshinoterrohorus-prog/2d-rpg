@@ -9,14 +9,11 @@ export default async function handler(req, res) {
         try {
             const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
                 method: "POST",
-                headers: {
-                    "Authorization": `Bearer ${apiKey}`,
-                    "Content-Type": "application/json"
-                },
+                headers: { "Authorization": `Bearer ${apiKey}`, "Content-Type": "application/json" },
                 body: JSON.stringify({
                     "model": model,
                     "messages": [
-                        { "role": "system", "content": systemPrompt },
+                        { "role": "system", "content": systemPrompt + " WAJIB: Jangan tulis 'User Safety' atau metadata apapun. Jawab langsung!" },
                         ...messages
                     ]
                 })
@@ -24,9 +21,12 @@ export default async function handler(req, res) {
 
             if (response.ok) {
                 const data = await response.json();
-                return res.status(200).json({ response: data.choices[0].message.content });
+                let responseText = data.choices[0].message.content;
+                // Bersihkan metadata sampah
+                responseText = responseText.replace(/User Safety: safe|Response Safety: safe/gi, "").trim();
+                return res.status(200).json({ response: responseText });
             }
         } catch (e) { continue; }
     }
-    res.status(500).json({ response: "Error: Sistem sedang tidak bisa dihubungi." });
+    res.status(500).json({ response: "Error: Sistem gagal terhubung." });
 }
