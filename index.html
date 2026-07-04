@@ -3,62 +3,65 @@
 <head>
     <meta charset="UTF-8">
     <style>
-        body { margin: 0; font-family: sans-serif; display: flex; height: 100vh; background: #f0f2f5; }
-        
-        /* Tombol Garis 3 */
-        #menuToggle { position: absolute; top: 10px; left: 10px; z-index: 1000; cursor: pointer; font-size: 24px; }
-
-        /* Sidebar Styling */
-        #sidebar { width: 280px; background: #202123; color: white; position: absolute; left: -280px; transition: 0.3s; height: 100%; padding: 20px; z-index: 999; overflow-y: auto; }
+        body { margin: 0; font-family: sans-serif; display: flex; height: 100vh; overflow: hidden; background: #fff; }
+        #sidebar { width: 280px; background: #202123; color: white; position: absolute; left: -280px; transition: 0.3s; height: 100%; padding: 20px; z-index: 999; }
         #sidebar.active { left: 0; }
-
-        /* Dropdown Styling */
-        details { margin-bottom: 10px; }
-        summary { cursor: pointer; font-weight: bold; list-style: none; padding: 10px; display: flex; justify-content: space-between; }
-        summary::after { content: "v"; }
-        details[open] summary::after { content: "^"; }
-
-        .waifu-item { cursor: pointer; padding: 10px 10px 10px 30px; display: flex; align-items: center; border-radius: 8px; transition: 0.2s; }
-        .waifu-item:hover { background: #333; }
+        #main { flex: 1; display: flex; flex-direction: column; height: 100vh; padding: 10px; }
+        #chatDisplay { flex: 1; overflow-y: auto; padding: 10px; border: 1px solid #ccc; border-radius: 8px; margin-bottom: 10px; }
+        .input-area { display: flex; gap: 5px; padding-bottom: 10px; }
+        #inputField { flex: 1; padding: 10px; border: 1px solid #ccc; border-radius: 5px; }
+        .waifu-item { cursor: pointer; padding: 10px; display: flex; align-items: center; border-radius: 8px; }
         .waifu-item img { width: 40px; height: 40px; border-radius: 12px; margin-right: 15px; object-fit: cover; }
-        
-        #main { flex: 1; padding: 20px; margin-left: 0; transition: 0.3s; }
+        summary { cursor: pointer; font-weight: bold; padding: 10px; }
     </style>
 </head>
 <body>
+    <div id="sidebar">
+        <h3 onclick="toggleSidebar()">☰ Menu</h3>
+        <details open>
+            <summary>Wuthering Waves</summary>
+            <div class="waifu-item" onclick="selectChar('Aemeath', 'Kamu Aemeath, ceria.', 'LINK_FOTO_AEMEATH')">
+                <img src="LINK_FOTO_AEMEATH"> Aemeath
+            </div>
+            <div class="waifu-item" onclick="selectChar('ShoreKeeper', 'Kamu ShoreKeeper, tenang, penyendiri.', 'LINK_FOTO_SHOREKEEPER')">
+                <img src="LINK_FOTO_SHOREKEEPER"> ShoreKeeper
+            </div>
+        </details>
+    </div>
 
-<div id="menuToggle" onclick="toggleSidebar()">☰</div>
-
-<div id="sidebar">
-    <h3 style="margin-top: 40px;">Waifu</h3>
-    
-    <!-- Group Wuthering Waves -->
-    <details open>
-        <summary>Wuthering Waves</summary>
-        <div class="waifu-item" onclick="selectChar('Aemeath', 'Kamu Aemeath...', 'URL_FOTO')">
-            <img src="URL_FOTO"> Aemeath
+    <div id="main">
+        <div onclick="toggleSidebar()">☰ Menu</div>
+        <div id="chatDisplay"></div>
+        <div class="input-area">
+            <input type="text" id="inputField" placeholder="Ketik pesan...">
+            <button onclick="sendMessage()">Kirim</button>
         </div>
-        <!-- Copy baris bawah ini 6x untuk 6 Model ShoreKeeper -->
-        <div class="waifu-item" onclick="selectChar('ShoreKeeper', 'Kamu ShoreKeeper...', 'URL_FOTO')">
-            <img src="URL_FOTO"> ShoreKeeper
-        </div>
-    </details>
+    </div>
 
-    <!-- Group Genshin Impact -->
-    <details>
-        <summary>Genshin Impact</summary>
-        <!-- Isi karakter Genshin di sini -->
-    </details>
-</div>
-
-<div id="main">
-    <div id="chatDisplay"></div>
-    <input type="text" id="inputField"><button onclick="sendMessage()">Kirim</button>
-</div>
-
-<script>
-    function toggleSidebar() { document.getElementById('sidebar').classList.toggle('active'); }
-    // ... (fungsi selectChar dan sendMessage sama seperti sebelumnya)
-</script>
+    <script>
+        let chatHistory = [];
+        let currentPrompt = "Kamu adalah Aemeath.";
+        function toggleSidebar() { document.getElementById('sidebar').classList.toggle('active'); }
+        async function sendMessage() {
+            const input = document.getElementById('inputField');
+            if(!input.value) return;
+            chatHistory.push({ role: "user", content: input.value });
+            document.getElementById('chatDisplay').innerHTML += `<p><b>User:</b> ${input.value}</p>`;
+            input.value = "";
+            const res = await fetch('/api/ask', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ messages: chatHistory, systemPrompt: currentPrompt })
+            });
+            const data = await res.json();
+            document.getElementById('chatDisplay').innerHTML += `<p><b>AI:</b> ${data.response}</p>`;
+            chatHistory.push({ role: "assistant", content: data.response });
+        }
+        function selectChar(name, prompt, img) {
+            currentPrompt = prompt; chatHistory = [];
+            document.getElementById('chatDisplay').innerHTML = `<b>Sistem:</b> Bersama ${name}`;
+            toggleSidebar();
+        }
+    </script>
 </body>
 </html>
