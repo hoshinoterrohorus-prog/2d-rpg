@@ -3,70 +3,49 @@
 <head>
     <meta charset="UTF-8">
     <style>
-        body { font-family: sans-serif; max-width: 600px; margin: auto; padding: 20px; }
-        .chat-header { display: flex; align-items: center; padding: 10px; border-bottom: 2px solid #ddd; margin-bottom: 10px; }
-        .avatar { width: 50px; height: 50px; border-radius: 50%; margin-right: 15px; object-fit: cover; }
-        #chatDisplay { height: 400px; overflow-y: auto; border: 1px solid #ddd; padding: 15px; border-radius: 10px; background: #f9f9f9; margin-bottom: 10px; }
-        .message { margin-bottom: 15px; padding: 10px; border-radius: 8px; }
-        .user { background: #dcf8c6; text-align: right; }
-        .ai { background: #ffffff; border: 1px solid #ddd; }
-        pre { background: #272822; color: #f8f8f2; padding: 15px; border-radius: 5px; position: relative; overflow-x: auto; }
-        .copy-btn { position: absolute; top: 5px; right: 5px; cursor: pointer; background: #444; color: white; border: none; padding: 5px 10px; border-radius: 3px; font-size: 12px; }
+        body { display: flex; margin: 0; font-family: sans-serif; height: 100vh; }
+        #sidebar { width: 250px; background: #202123; color: white; padding: 20px; display: none; flex-direction: column; }
+        #sidebar.active { display: flex; }
+        .waifu-item { cursor: pointer; padding: 10px; border-bottom: 1px solid #444; }
+        #main { flex: 1; display: flex; flex-direction: column; padding: 20px; }
+        #chatDisplay { flex: 1; overflow-y: auto; border: 1px solid #ddd; padding: 15px; background: #f9f9f9; }
+        pre { background: #272822; color: white; padding: 10px; }
     </style>
 </head>
 <body>
-    <div class="chat-header">
-        <img src="https://raw.githubusercontent.com/hoshinoterrohorus-prog/AiImages/refs/heads/main/16be65d38b1552e1fa8c3bb7d1c8c135.jpg" class="avatar">
-        <b>Aemeath</b>
+    <div id="sidebar" class="active">
+        <h3>Waifu</h3>
+        <div onclick="selectChar('Aemeath', 'Kamu Aemeath yang periang, ceria, dan penuh semangat. Gunakan emoji.')">Aemeath</div>
+        <div onclick="selectChar('ShoreKeeper', 'Kamu ShoreKeeper yang tenang, penuh dedikasi, dan penyendiri. Bicara dengan bijaksana dan sedikit misterius.')">ShoreKeeper</div>
     </div>
-    <div id="chatDisplay"></div>
-    <input type="text" id="inputField" placeholder="Berbicaralah pada Aemeath...">
-    <button onclick="sendMessage()">Kirim</button>
+    <div id="main">
+        <div id="chatDisplay"></div>
+        <input type="text" id="inputField"><button onclick="sendMessage()">Kirim</button>
+    </div>
 
     <script>
         let chatHistory = [];
+        let currentPrompt = "Kamu adalah Aemeath yang periang.";
+
+        function selectChar(name, prompt) {
+            currentPrompt = prompt;
+            chatHistory = [];
+            document.getElementById('chatDisplay').innerHTML = `<b>Sistem:</b> Sekarang berbicara dengan ${name}`;
+        }
 
         async function sendMessage() {
             const input = document.getElementById('inputField');
-            const display = document.getElementById('chatDisplay');
             const text = input.value;
-            if (!text) return;
-
-            display.innerHTML += `<div class="message user"><b>Rover:</b> ${text}</div>`;
             chatHistory.push({ role: "user", content: text });
-            input.value = "";
-
-            async function fetchWithRetry() {
-                const res = await fetch('/api/ask', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ messages: chatHistory })
-                });
-                const data = await res.json();
-                
-                // Logika: Jika jawaban kosong atau mengandung metadata sampah, ulangi otomatis
-                if (!data.response || data.response.includes("Safety") || data.response.trim() === "") {
-                    return await fetchWithRetry();
-                }
-                return data.response;
-            }
-
-            const finalResponse = await fetchWithRetry();
-
-            let formatted = finalResponse.replace(/```([\s\S]*?)```/g, (match, p1) => {
-                const escaped = p1.replace(/</g, "&lt;").replace(/>/g, "&gt;");
-                return `<pre><button class="copy-btn" onclick="copyToClipboard(this)">Salin</button><code>${escaped}</code></pre>`;
+            
+            const res = await fetch('/api/ask', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ messages: chatHistory, systemPrompt: currentPrompt })
             });
-
-            display.innerHTML += `<div class="message ai"><b>Aemeath:</b> ${formatted.replace(/\n/g, '<br>')}</div>`;
-            chatHistory.push({ role: "assistant", content: finalResponse });
-            display.scrollTop = display.scrollHeight;
-        }
-
-        function copyToClipboard(btn) {
-            navigator.clipboard.writeText(btn.nextElementSibling.innerText);
-            btn.innerText = "Tersalin!";
-            setTimeout(() => btn.innerText = "Salin", 2000);
+            const data = await res.json();
+            chatHistory.push({ role: "assistant", content: data.response });
+            document.getElementById('chatDisplay').innerHTML += `<p>${data.response}</p>`;
         }
     </script>
 </body>
