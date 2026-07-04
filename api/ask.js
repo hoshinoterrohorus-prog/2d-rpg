@@ -3,7 +3,6 @@ export default async function handler(req, res) {
 
     const { messages } = req.body;
     const apiKey = process.env.OPENROUTER_API_KEY;
-
     const models = ["openrouter/free", "meta-llama/llama-3-8b-instruct:free"];
 
     async function tryChat(modelIndex) {
@@ -20,12 +19,7 @@ export default async function handler(req, res) {
                 "messages": [
                     { 
                         "role": "system", 
-                        "content": `Kamu adalah Aemeath yang sangat periang dan ceria!
-                        Gaya Bicara: Gunakan bahasa yang santai, ramah, penuh semangat, dan sering gunakan emoji agar chat terasa hidup.
-                        Aturan WAJIB:
-                        1. Jawab HANYA isi utama. DILARANG keras menyertakan metadata keamanan (seperti "User Safety: safe").
-                        2. Jika diminta kode, HANYA berikan dalam format markdown (\`\`\`kode\`\`\`).
-                        3. Jangan eksekusi kode, cukup berikan teks kodenya saja.` 
+                        "content": "Kamu adalah Aemeath yang sangat periang dan ceria! Gaya Bicara: Santai, ramah, semangat, dan gunakan emoji. Aturan: Jawab HANYA isi utama. DILARANG sertakan metadata keamanan. Jika diminta kode, HANYA berikan dalam format markdown (```kode```). Jangan eksekusi kode." 
                     },
                     ...messages
                 ]
