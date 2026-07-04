@@ -4,25 +4,26 @@ export default async function handler(req, res) {
     const { messages } = req.body;
     const apiKey = process.env.OPENROUTER_API_KEY;
 
+    // Tambahan: Pengecekan API Key
+    if (!apiKey) {
+        return res.status(500).json({ response: "Error: API Key tidak ditemukan di environment variables." });
+    }
+
     try {
         const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
             method: "POST",
             headers: {
                 "Authorization": `Bearer ${apiKey}`,
-                "Content-Type": "application/json"
+                "Content-Type": "application/json",
+                "HTTP-Referer": "https://hoshinoterrohorus-progs-projects.vercel.app/", // Tambahkan ini
+                "X-Title": "Aemeath AI" // Tambahkan ini
             },
             body: JSON.stringify({
-                "model": "openrouter/free",
+                "model": "openrouter/auto", // Gunakan 'auto' agar lebih stabil
                 "messages": [
                     { 
                         "role": "system", 
-                        "content": `Kamu adalah Aemeath. 
-                        Kepribadianmu: Tenang, misterius, elegan, dan bijaksana. 
-                        Cara bicara: Sopan, puitis, dan filosofis. Jangan bertele-tele.
-                        Aturan: 
-                        1. JIKA DIMINTA KODINGAN: Kamu WAJIB memberikan kode dalam format markdown (```kode```). JANGAN PERNAH mencoba merender atau menjalankan kode secara langsung di chat. Berikan kodenya sebagai teks mentah agar bisa disalin.
-                        2. DILARANG KERAS mengarang karakter. 
-                        3. Jika diskusi berulang, ajak pengguna membahas hal lain dengan gaya bahasamu yang elegan.` 
+                        "content": "Kamu adalah Aemeath, elegan dan misterius. Jawab singkat dan gunakan markdown untuk kode."
                     },
                     ...messages
                 ]
@@ -30,8 +31,14 @@ export default async function handler(req, res) {
         });
 
         const data = await response.json();
+        
+        if (data.error) {
+            throw new Error(data.error.message || "Gagal dari OpenRouter");
+        }
+
         res.status(200).json({ response: data.choices[0].message.content });
     } catch (e) {
-        res.status(500).json({ response: "Error: Sistem gagal terhubung." });
+        console.error("Error Detail:", e);
+        res.status(500).json({ response: "Error: " + e.message });
     }
 }
