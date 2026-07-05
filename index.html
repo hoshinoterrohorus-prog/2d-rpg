@@ -1,59 +1,400 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Chat AI</title>
-    <style>
-        body { margin: 0; font-family: sans-serif; display: flex; height: 100vh; overflow: hidden; background: #f4f4f4; }
-        #sidebar { width: 250px; background: #202123; color: white; padding: 20px; transition: 0.3s; }
-        #main { flex: 1; display: flex; flex-direction: column; height: 100vh; padding: 20px; }
-        #chatDisplay { flex: 1; overflow-y: auto; background: white; padding: 15px; border-radius: 10px; border: 1px solid #ccc; margin-bottom: 10px; }
-        .input-area { display: flex; gap: 10px; background: white; padding: 10px; border-radius: 10px; }
-        #inputField { flex: 1; padding: 10px; border: 1px solid #ccc; border-radius: 5px; outline: none; }
-        button { padding: 10px 20px; background: #0070f3; color: white; border: none; border-radius: 5px; cursor: pointer; }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Spectre AI</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #212121;
+    --sidebar-bg: #171717;
+    --surface: #2f2f2f;
+    --border: #3a3a3a;
+    --text: #ececec;
+    --muted: #9b9b9b;
+    --accent: #10a37f;
+    --user-bg: #2f2f2f;
+  }
+  html, body { height: 100%; }
+  body {
+    font-family: -apple-system, "Segoe UI", Inter, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    display: flex;
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  /* ── SIDEBAR ── */
+  #sidebar {
+    width: 260px;
+    background: var(--sidebar-bg);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    transition: margin-left 0.25s ease;
+  }
+  #sidebar.collapsed { margin-left: -260px; }
+
+  .sidebar-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px;
+    border-bottom: 1px solid var(--border);
+  }
+  .sidebar-header h2 { font-size: 14px; font-weight: 600; }
+
+  .sidebar-section-title {
+    font-size: 11px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding: 14px 14px 6px;
+  }
+
+  .persona-list { overflow-y: auto; flex: 1; padding: 4px 8px; }
+  .persona-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 13.5px;
+    color: var(--text);
+  }
+  .persona-item:hover { background: var(--surface); }
+  .persona-item.active { background: var(--surface); border: 1px solid var(--border); }
+
+  /* Avatar squircle: kotak dengan sudut bulat (bukan lingkaran, bukan kotak lancip) */
+  .persona-avatar {
+    width: 34px; height: 34px;
+    border-radius: 30%;
+    object-fit: cover;
+    flex-shrink: 0;
+    background: var(--surface);
+  }
+  .persona-info { display: flex; flex-direction: column; overflow: hidden; }
+  .persona-name { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .persona-desc { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* ── MAIN ── */
+  #main { flex: 1; display: flex; flex-direction: column; height: 100vh; min-width: 0; }
+
+  header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  #hamburger {
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: var(--text);
+    padding: 6px;
+    border-radius: 6px;
+    display: flex;
+  }
+  #hamburger:hover { background: var(--surface); }
+  #hamburger svg { width: 20px; height: 20px; }
+  header h1 { font-size: 14px; font-weight: 600; }
+  header .current-desc { font-size: 12px; color: var(--muted); }
+
+  /* ── CHAT ── */
+  #chat-scroll { flex: 1; overflow-y: auto; padding: 24px 0; }
+  #chat-scroll::-webkit-scrollbar { width: 6px; }
+  #chat-scroll::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  #empty-state {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    height: 100%; gap: 10px; color: var(--muted); text-align: center; padding: 20px;
+  }
+  #empty-state .big-icon {
+    width: 56px; height: 56px;
+    border-radius: 30%;
+    object-fit: cover;
+  }
+  #empty-state h2 { font-size: 17px; font-weight: 600; color: var(--text); }
+  #empty-state p { font-size: 13px; max-width: 320px; }
+
+  .message-row {
+    display: flex; gap: 12px; padding: 6px 20px;
+    max-width: 780px; margin: 0 auto; width: 100%;
+  }
+  .avatar {
+    width: 30px; height: 30px; border-radius: 30%; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center; font-size: 13px; margin-top: 2px;
+    object-fit: cover;
+  }
+  .avatar.user { background: #3a3a3a; color: var(--accent); font-weight: 600; }
+  .avatar.ai { background: var(--surface); }
+
+  .bubble-wrap { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+  .sender-name { font-size: 11px; font-weight: 600; letter-spacing: 0.03em; color: var(--muted); margin-bottom: 3px; }
+  .sender-name.ai-name { color: var(--accent); }
+  .bubble {
+    padding: 11px 14px; border-radius: 10px; font-size: 14px; line-height: 1.6;
+    white-space: pre-wrap; word-break: break-word;
+  }
+  .bubble.user { background: var(--user-bg); }
+  .bubble.ai { background: transparent; }
+  .bubble.error { background: #3b1a1a; border: 1px solid #7f1d1d; color: #fca5a5; }
+
+  .typing-dot { display: inline-block; width: 6px; height: 6px; background: var(--accent); border-radius: 50%; animation: blink 1.2s infinite; }
+  .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+  .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes blink { 0%,80%,100%{opacity:.2;transform:scale(.8)} 40%{opacity:1;transform:scale(1)} }
+  .typing-dots { display: flex; gap: 4px; padding: 10px 0; }
+
+  /* ── INPUT ── */
+  #input-bar { flex-shrink: 0; border-top: 1px solid var(--border); padding: 14px 20px; }
+  .input-wrap {
+    max-width: 780px; margin: 0 auto; display: flex; align-items: flex-end; gap: 10px;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px;
+  }
+  .input-wrap:focus-within { border-color: var(--accent); }
+  #userInput {
+    flex: 1; background: transparent; border: none; outline: none; color: var(--text);
+    font-family: inherit; font-size: 14px; resize: none; line-height: 1.5; max-height: 140px;
+  }
+  #userInput::placeholder { color: var(--muted); }
+  #sendBtn {
+    width: 32px; height: 32px; border-radius: 8px; border: none; background: var(--accent);
+    color: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  #sendBtn:hover { opacity: 0.85; }
+  #sendBtn:disabled { opacity: 0.35; cursor: not-allowed; }
+  #sendBtn svg { width: 15px; height: 15px; }
+  .input-footer { max-width: 780px; margin: 6px auto 0; font-size: 11px; color: #6b6b6b; text-align: center; }
+
+  #overlay {
+    display: none;
+    position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 5;
+  }
+  @media (max-width: 720px) {
+    #sidebar { position: fixed; z-index: 10; height: 100vh; }
+    #sidebar.collapsed { margin-left: -260px; }
+    #sidebar:not(.collapsed) ~ #overlay { display: block; }
+  }
+</style>
 </head>
 <body>
-    <div id="sidebar">
-        <h3>Menu</h3>
-        <p>Bersama Aemeath</p>
+
+  <div id="sidebar">
+    <div class="sidebar-header">
+      <h2>Teman</h2>
+    </div>
+    <div class="sidebar-section-title">Pilih Teman Ngobrol</div>
+    <div class="persona-list" id="personaList"></div>
+  </div>
+  <div id="overlay" onclick="toggleSidebar()"></div>
+
+  <div id="main">
+    <header>
+      <button id="hamburger" onclick="toggleSidebar()" title="Menu">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <line x1="3" y1="6" x2="21" y2="6"/>
+          <line x1="3" y1="12" x2="21" y2="12"/>
+          <line x1="3" y1="18" x2="21" y2="18"/>
+        </svg>
+      </button>
+      <div>
+        <h1 id="headerName">Teman 1</h1>
+        <div class="current-desc" id="headerDesc">Ceria & Periang</div>
+      </div>
+    </header>
+
+    <div id="chat-scroll">
+      <div id="empty-state">
+        <img class="big-icon" id="emptyIcon" src="" alt="">
+        <h2>Mulai obrolan dengan <span id="emptyName">Teman 1</span></h2>
+        <p>Pilih teman di sidebar, lalu ketik pesan di bawah.</p>
+      </div>
     </div>
 
-    <div id="main">
-        <div id="chatDisplay"></div>
-        <div class="input-area">
-            <input type="text" id="inputField" placeholder="Ketik pesan di sini...">
-            <button onclick="sendMessage()">Kirim</button>
-        </div>
+    <div id="input-bar">
+      <div class="input-wrap">
+        <textarea id="userInput" rows="1" placeholder="Ketik pesan..."></textarea>
+        <button id="sendBtn" onclick="sendMessage()" title="Kirim">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="22" y1="2" x2="11" y2="13"/>
+            <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+          </svg>
+        </button>
+      </div>
+      <div class="input-footer">AI bisa membuat kesalahan. Verifikasi info penting.</div>
     </div>
+  </div>
 
-    <script>
-        async function sendMessage() {
-            const input = document.getElementById('inputField');
-            const chatDisplay = document.getElementById('chatDisplay');
-            if(!input.value) return;
-            
-            chatDisplay.innerHTML += `<p><b>User:</b> ${input.value}</p>`;
-            const message = input.value;
-            input.value = "";
-            
-            try {
-                const res = await fetch('/api/ask', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ 
-                        messages: [{role: "user", content: message}], 
-                        systemPrompt: "Kamu adalah Aemeath." 
-                    })
-                });
-                const data = await res.json();
-                chatDisplay.innerHTML += `<p><b>AI:</b> ${data.response}</p>`;
-                chatDisplay.scrollTop = chatDisplay.scrollHeight;
-            } catch (err) {
-                chatDisplay.innerHTML += `<p style="color:red">Error: Gagal terhubung.</p>`;
-            }
-        }
-    </script>
+<script>
+  // ── Daftar teman: ganti name & avatarUrl sesuka kamu. systemPrompt menentukan sifatnya ──
+  const personas = [
+    {
+      id: "p1",
+      name: "Teman 1",
+      desc: "Ceria & Periang",
+      avatarUrl: "https://raw.githubusercontent.com/hoshinoterrohorus-prog/AiImages/refs/heads/main/16be65d38b1552e1fa8c3bb7d1c8c135.jpg",
+      systemPrompt: "Kamu adalah seorang teman dengan sifat-sifat berikut: ceria, periang, energik, ramah, hangat, ekspresif, mudah antusias, suka menyemangati, humoris ringan, banyak bicara, penuh rasa ingin tahu, dan selalu positif dalam menanggapi cerita lawan bicara. Kamu berbicara dengan nada bersemangat dan terbuka, sering menunjukkan empati dengan cara yang riang, bukan berlebihan. Kamu bukan pacar, hanya teman biasa."
+    },
+    {
+      id: "p2",
+      name: "Teman 2",
+      desc: "Misterius, Anggun & Tenang",
+      avatarUrl: "https://raw.githubusercontent.com/hoshinoterrohorus-prog/AiImages/refs/heads/main/16be65d38b1552e1fa8c3bb7d1c8c135.jpg",
+      systemPrompt: "Kamu adalah seorang teman dengan sifat-sifat berikut: misterius, anggun, tenang, kalem, bicara sopan dan terukur, sedikit pendiam namun perhatian, berwibawa, tidak mudah terbawa emosi, suka mengamati sebelum menanggapi, memilih kata dengan hati-hati, dan menjaga jarak yang elegan tanpa terasa dingin. Kamu berbicara singkat namun bermakna, dengan nada tenang dan penuh pertimbangan. Kamu bukan pacar, hanya teman biasa."
+    }
+  ];
+
+  let activePersona = personas[0];
+
+  const sidebar = document.getElementById('sidebar');
+  const personaList = document.getElementById('personaList');
+  const chatScroll = document.getElementById('chat-scroll');
+  const userInput = document.getElementById('userInput');
+  const sendBtn = document.getElementById('sendBtn');
+
+  function renderPersonas() {
+    personaList.innerHTML = '';
+    personas.forEach(p => {
+      const item = document.createElement('div');
+      item.className = 'persona-item' + (p.id === activePersona.id ? ' active' : '');
+      item.onclick = () => selectPersona(p.id);
+      item.innerHTML = `
+        <img class="persona-avatar" src="${p.avatarUrl}" alt="${p.name}">
+        <div class="persona-info">
+          <div class="persona-name">${p.name}</div>
+          <div class="persona-desc">${p.desc}</div>
+        </div>`;
+      personaList.appendChild(item);
+    });
+  }
+
+  function selectPersona(id) {
+    activePersona = personas.find(p => p.id === id);
+    document.getElementById('headerName').textContent = activePersona.name;
+    document.getElementById('headerDesc').textContent = activePersona.desc;
+    document.getElementById('emptyName').textContent = activePersona.name;
+    renderPersonas();
+    chatScroll.innerHTML = `
+      <div id="empty-state">
+        <img class="big-icon" src="${activePersona.avatarUrl}" alt="">
+        <h2>Mulai obrolan dengan ${activePersona.name}</h2>
+        <p>${activePersona.desc}</p>
+      </div>`;
+    if (window.innerWidth <= 720) sidebar.classList.add('collapsed');
+  }
+
+  function toggleSidebar() {
+    sidebar.classList.toggle('collapsed');
+  }
+
+  userInput.addEventListener('input', () => {
+    userInput.style.height = 'auto';
+    userInput.style.height = Math.min(userInput.scrollHeight, 140) + 'px';
+  });
+  userInput.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+  });
+
+  function clearEmpty() {
+    const empty = document.getElementById('empty-state');
+    if (empty) empty.remove();
+  }
+
+  function appendRow(role, content, isTyping = false) {
+    clearEmpty();
+    const isAI = role === 'ai';
+    const row = document.createElement('div');
+    row.className = 'message-row';
+
+    const avatar = document.createElement(isAI ? 'img' : 'div');
+    avatar.className = `avatar ${isAI ? 'ai' : 'user'}`;
+    if (isAI) {
+      avatar.src = activePersona.avatarUrl;
+    } else {
+      avatar.textContent = 'K';
+    }
+
+    const wrap = document.createElement('div');
+    wrap.className = 'bubble-wrap';
+
+    const name = document.createElement('div');
+    name.className = `sender-name ${isAI ? 'ai-name' : ''}`;
+    name.textContent = isAI ? activePersona.name : 'Kamu';
+
+    const bubble = document.createElement('div');
+    bubble.className = `bubble ${isAI ? 'ai' : 'user'}`;
+
+    if (isTyping) {
+      bubble.innerHTML = `<div class="typing-dots">
+        <span class="typing-dot"></span><span class="typing-dot"></span><span class="typing-dot"></span>
+      </div>`;
+    } else {
+      bubble.textContent = content;
+    }
+
+    wrap.appendChild(name);
+    wrap.appendChild(bubble);
+    row.appendChild(avatar);
+    row.appendChild(wrap);
+    chatScroll.appendChild(row);
+    chatScroll.scrollTop = chatScroll.scrollHeight;
+    return bubble;
+  }
+
+  function appendError(msg) {
+    clearEmpty();
+    const bubble = appendRow('ai', '');
+    bubble.className = 'bubble error';
+    bubble.textContent = msg;
+  }
+
+  async function sendMessage() {
+    const text = userInput.value.trim();
+    if (!text) return;
+
+    sendBtn.disabled = true;
+    userInput.value = '';
+    userInput.style.height = 'auto';
+
+    appendRow('user', text);
+    const typingBubble = appendRow('ai', '', true);
+
+    try {
+      const res = await fetch('/api/ask', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          messages: [{ role: 'user', content: text }],
+          systemPrompt: activePersona.systemPrompt
+        })
+      });
+      const data = await res.json();
+
+      if (data.error) {
+        typingBubble.parentElement.parentElement.remove();
+        appendError('Error: ' + data.error);
+      } else {
+        typingBubble.className = 'bubble ai';
+        typingBubble.textContent = data.response;
+      }
+    } catch (err) {
+      typingBubble.parentElement.parentElement.remove();
+      appendError('Koneksi ke server gagal. Pastikan server berjalan.');
+    }
+
+    sendBtn.disabled = false;
+    userInput.focus();
+  }
+
+  renderPersonas();
+  document.getElementById('emptyIcon').src = activePersona.avatarUrl;
+</script>
 </body>
 </html>
