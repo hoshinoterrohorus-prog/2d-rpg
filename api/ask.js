@@ -2,13 +2,17 @@ export default async function handler(req, res) {
     if (req.method !== 'POST') return res.status(405).end();
     const { messages, systemPrompt } = req.body;
 
-    // Daftar model dicoba berurutan. Kalau satu gagal/sibuk (rate limit, 429, error server),
-    // otomatis lanjut ke model berikutnya.
+    // Model gratis OpenRouter (per Jul 2026). Slug free berubah-ubah seiring waktu,
+    // jadi baris pertama pakai router otomatis "openrouter/free" yang selalu
+    // mengarah ke model gratis yang sedang aktif — ini andalan utama.
+    // Sisanya cadangan manual kalau router otomatis pun sedang penuh.
     const models = [
-        "meta-llama/llama-3-8b-instruct:free",
-        "mistralai/mistral-7b-instruct:free",
-        "google/gemma-2-9b-it:free",
-        "qwen/qwen-2-7b-instruct:free"
+        "openrouter/free",
+        "meta-llama/llama-3.3-70b-instruct:free",
+        "google/gemma-3-27b-it:free",
+        "qwen/qwen3-235b-a22b:free",
+        "deepseek/deepseek-r1-distill-llama-70b:free",
+        "nvidia/nemotron-nano-9b-v2:free"
     ];
 
     let lastError = null;
@@ -40,6 +44,12 @@ export default async function handler(req, res) {
             }
 
             const data = await response.json();
+
+            if (data.error) {
+                lastError = `Model ${model}: ${data.error.message || JSON.stringify(data.error)}`;
+                continue;
+            }
+
             const content = data?.choices?.[0]?.message?.content;
 
             if (!content) {
