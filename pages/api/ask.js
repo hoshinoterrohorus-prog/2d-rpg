@@ -2,15 +2,17 @@ import { getServerSession } from "next-auth/next";
 import { authOptions } from "./auth/[...nextauth]";
 import { getHistory, saveMessage } from "../../lib/memory";
 
-// Model gratis OpenRouter (per Jul 2026). Baris pertama pakai router otomatis
-// yang selalu mengarah ke model gratis yang sedang aktif; sisanya cadangan manual.
+// Model gratis OpenRouter (per Jul 2026). Diurutkan dari yang paling besar/stabil
+// dulu supaya kualitas jawaban lebih konsisten; router otomatis "openrouter/free"
+// dipakai paling akhir sebagai jaring pengaman kalau semua model besar sedang down
+// (karena router itu bisa milih model kecil yang kualitasnya kurang stabil).
 const MODELS = [
-  "openrouter/free",
   "meta-llama/llama-3.3-70b-instruct:free",
-  "google/gemma-3-27b-it:free",
   "qwen/qwen3-235b-a22b:free",
   "deepseek/deepseek-r1-distill-llama-70b:free",
+  "google/gemma-3-27b-it:free",
   "nvidia/nemotron-nano-9b-v2:free",
+  "openrouter/free",
 ];
 
 export default async function handler(req, res) {
@@ -97,4 +99,3 @@ export default async function handler(req, res) {
     return res.status(500).json({ error: "Server error: " + e.message });
   }
 }
-
