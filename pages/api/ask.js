@@ -8,9 +8,9 @@ import { getHistory, saveMessage } from "../../lib/memory";
 // (karena router itu bisa milih model kecil yang kualitasnya kurang stabil).
 const MODELS = [
   "meta-llama/llama-3.3-70b-instruct:free",
-  "qwen/qwen3-235b-a22b:free",
-  "deepseek/deepseek-r1-distill-llama-70b:free",
   "google/gemma-3-27b-it:free",
+  "deepseek/deepseek-r1-distill-llama-70b:free",
+  "qwen/qwen3-235b-a22b:free",
   "nvidia/nemotron-nano-9b-v2:free",
   "openrouter/free",
 ];
