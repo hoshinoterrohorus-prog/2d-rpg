@@ -393,15 +393,19 @@ function GlobalStyle() {
       .persona-name { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
       .persona-desc { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-      .main { flex: 1; display: flex; flex-direction: column; height: 100vh; min-width: 0; }
-      header { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--border); flex-shrink: 0; }
+      .main { flex: 1; display: flex; flex-direction: column; height: 100vh; min-width: 0; overflow: hidden; }
+      header {
+        display: flex; align-items: center; gap: 12px; padding: 12px 16px;
+        border-bottom: 1px solid var(--border); flex-shrink: 0;
+        position: sticky; top: 0; z-index: 20; background: var(--bg);
+      }
       .hamburger { background: none; border: none; cursor: pointer; color: var(--text); padding: 6px; border-radius: 6px; display: flex; }
       .hamburger:hover { background: var(--surface); }
       .hamburger svg { width: 20px; height: 20px; }
       header h1 { font-size: 14px; font-weight: 600; }
       .current-desc { font-size: 12px; color: var(--muted); }
 
-      .chat-scroll { flex: 1; overflow-y: auto; padding: 24px 0; }
+      .chat-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 24px 0; }
       .empty-state { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; gap: 10px; color: var(--muted); text-align: center; padding: 20px; }
       .big-icon { width: 56px; height: 56px; border-radius: 30%; object-fit: cover; }
       .empty-state h2 { font-size: 17px; font-weight: 600; color: var(--text); }
