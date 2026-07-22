@@ -102,8 +102,113 @@ function CodeBlock({ lang, code }) {
   );
 }
 
+function ImageGenPanel() {
+  const [prompt, setPrompt] = useState("");
+  const [uploadedImage, setUploadedImage] = useState(null); // base64 preview + data
+  const [generating, setGenerating] = useState(false);
+  const [resultUrl, setResultUrl] = useState(null);
+  const [error, setError] = useState(null);
+  const fileInputRef = useRef(null);
+
+  function handleFileSelect(e) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => setUploadedImage(reader.result);
+    reader.readAsDataURL(file);
+  }
+
+  function clearUploadedImage() {
+    setUploadedImage(null);
+    if (fileInputRef.current) fileInputRef.current.value = "";
+  }
+
+  async function handleGenerate() {
+    if (!prompt.trim() || generating) return;
+    setGenerating(true);
+    setError(null);
+    setResultUrl(null);
+
+    try {
+      const res = await fetch("/api/generate-image", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          prompt: prompt.trim(),
+          imageBase64: uploadedImage || undefined,
+        }),
+      });
+      const data = await res.json();
+      if (data.error) {
+        setError(data.error);
+      } else {
+        setResultUrl(data.imageUrl);
+      }
+    } catch (e) {
+      setError("Koneksi gagal. Coba lagi.");
+    }
+
+    setGenerating(false);
+  }
+
+  return (
+    <div className="image-gen-panel">
+      <div className="image-gen-scroll">
+        <div className="image-gen-form">
+          <label className="image-gen-label">Prompt</label>
+          <textarea
+            className="image-gen-prompt"
+            rows={3}
+            placeholder="Contoh: perbaiki foto ini, tambah detail langit yang lebih cerah..."
+            value={prompt}
+            onChange={(e) => setPrompt(e.target.value)}
+          />
+
+          <label className="image-gen-label">Foto untuk diedit (opsional)</label>
+          {uploadedImage ? (
+            <div className="upload-preview-wrap">
+              <img className="upload-preview" src={uploadedImage} alt="Preview" />
+              <button className="upload-remove-btn" onClick={clearUploadedImage}>
+                Hapus
+              </button>
+            </div>
+          ) : (
+            <button className="upload-btn" onClick={() => fileInputRef.current?.click()}>
+              📷 Upload Foto
+            </button>
+          )}
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/*"
+            style={{ display: "none" }}
+            onChange={handleFileSelect}
+          />
+
+          <button className="generate-btn" onClick={handleGenerate} disabled={generating || !prompt.trim()}>
+            {generating ? "Memproses..." : uploadedImage ? "Perbaiki Foto" : "Generate Gambar"}
+          </button>
+
+          {error && <div className="image-gen-error">{error}</div>}
+
+          {resultUrl && (
+            <div className="result-wrap">
+              <label className="image-gen-label">Hasil</label>
+              <img className="result-image" src={resultUrl} alt="Hasil generate" />
+              <a className="download-btn" href={resultUrl} download target="_blank" rel="noreferrer">
+                ⬇ Download
+              </a>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function Home() {
   const { data: session, status } = useSession();
+  const [appMode, setAppMode] = useState("chat"); // "chat" | "image"
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [openGroups, setOpenGroups] = useState({ game1: true });
   const [activePersona, setActivePersona] = useState(GAME_GROUPS[0].personas[0]);
@@ -162,7 +267,16 @@ export default function Home() {
       if (data.error) {
         setMessages((prev) => [...prev, { role: "error", content: data.error }]);
       } else {
-        setMessages((prev) => [...prev, { role: "assistant", content: data.response }]);
+        setMessages((prev) => [
+          ...prev,
+          {
+            role: "assistant",
+            content: data.response,
+            // Info debug sementara: tampil kecil di bawah bubble supaya kelihatan
+            // provider mana yang dipakai (zai/openrouter) dan kenapa Z.ai gagal kalau fallback.
+            debugInfo: data.provider === "openrouter" ? `[fallback ke OpenRouter — Z.ai: ${data.zaiDebug}]` : "[via Z.ai]",
+          },
+        ]);
       }
     } catch (e) {
       setMessages((prev) => [...prev, { role: "error", content: "Koneksi gagal. Coba lagi." }]);
@@ -205,70 +319,93 @@ export default function Home() {
 
   return (
     <div className="app-root">
-      <div className={"sidebar" + (sidebarOpen ? "" : " collapsed")}>
-        <div className="sidebar-header">
-          <h2>Teman</h2>
-        </div>
-        {session?.user && (
-          <div className="user-box">
-            <img src={session.user.image} alt="" className="user-avatar" />
-            <div className="user-info">
-              <div className="user-name">{session.user.name}</div>
-              <button className="logout-link" onClick={() => signOut()}>
-                Keluar
-              </button>
-            </div>
+      {appMode === "chat" && (
+        <div className={"sidebar" + (sidebarOpen ? "" : " collapsed")}>
+          <div className="sidebar-header">
+            <h2>Teman</h2>
           </div>
-        )}
-
-        {GAME_GROUPS.map((group) => (
-          <div key={group.id} className="game-group">
-            <div className="game-group-header" onClick={() => toggleGroup(group.id)}>
-              <span>{group.name}</span>
-              <span className={"chevron" + (openGroups[group.id] ? " open" : "")}>▾</span>
-            </div>
-            {openGroups[group.id] && (
-              <div className="persona-list">
-                {group.personas.map((p) => (
-                  <div
-                    key={p.id}
-                    className={"persona-item" + (p.id === activePersona.id ? " active" : "")}
-                    onClick={() => selectPersona(p)}
-                  >
-                    {p.avatarUrl ? (
-                      <img className="persona-avatar" src={p.avatarUrl} alt={p.name} />
-                    ) : (
-                      <div className="persona-avatar placeholder" />
-                    )}
-                    <div className="persona-info">
-                      <div className="persona-name">{p.name}</div>
-                      <div className="persona-desc">{p.desc}</div>
-                    </div>
-                  </div>
-                ))}
+          {session?.user && (
+            <div className="user-box">
+              <img src={session.user.image} alt="" className="user-avatar" />
+              <div className="user-info">
+                <div className="user-name">{session.user.name}</div>
+                <button className="logout-link" onClick={() => signOut()}>
+                  Keluar
+                </button>
               </div>
-            )}
-          </div>
-        ))}
-      </div>
+            </div>
+          )}
 
-      {sidebarOpen && <div className="overlay" onClick={() => setSidebarOpen(false)} />}
+          {GAME_GROUPS.map((group) => (
+            <div key={group.id} className="game-group">
+              <div className="game-group-header" onClick={() => toggleGroup(group.id)}>
+                <span>{group.name}</span>
+                <span className={"chevron" + (openGroups[group.id] ? " open" : "")}>▾</span>
+              </div>
+              {openGroups[group.id] && (
+                <div className="persona-list">
+                  {group.personas.map((p) => (
+                    <div
+                      key={p.id}
+                      className={"persona-item" + (p.id === activePersona.id ? " active" : "")}
+                      onClick={() => selectPersona(p)}
+                    >
+                      {p.avatarUrl ? (
+                        <img className="persona-avatar" src={p.avatarUrl} alt={p.name} />
+                      ) : (
+                        <div className="persona-avatar placeholder" />
+                      )}
+                      <div className="persona-info">
+                        <div className="persona-name">{p.name}</div>
+                        <div className="persona-desc">{p.desc}</div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+
+      {appMode === "chat" && sidebarOpen && <div className="overlay" onClick={() => setSidebarOpen(false)} />}
 
       <div className="main">
         <header>
-          <button className="hamburger" onClick={() => setSidebarOpen((v) => !v)}>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-              <line x1="3" y1="6" x2="21" y2="6" />
-              <line x1="3" y1="12" x2="21" y2="12" />
-              <line x1="3" y1="18" x2="21" y2="18" />
-            </svg>
-          </button>
-          <div>
-            <h1>{activePersona.name}</h1>
-            <div className="current-desc">{activePersona.desc}</div>
+          {appMode === "chat" && (
+            <button className="hamburger" onClick={() => setSidebarOpen((v) => !v)}>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                <line x1="3" y1="6" x2="21" y2="6" />
+                <line x1="3" y1="12" x2="21" y2="12" />
+                <line x1="3" y1="18" x2="21" y2="18" />
+              </svg>
+            </button>
+          )}
+          {appMode === "chat" ? (
+            <div>
+              <h1>{activePersona.name}</h1>
+              <div className="current-desc">{activePersona.desc}</div>
+            </div>
+          ) : (
+            <div>
+              <h1>Image Generation</h1>
+              <div className="current-desc">Buat atau perbaiki gambar dengan AI</div>
+            </div>
+          )}
+          <div className="mode-tabs">
+            <button className={"mode-tab" + (appMode === "chat" ? " active" : "")} onClick={() => setAppMode("chat")}>
+              💬 Chat
+            </button>
+            <button className={"mode-tab" + (appMode === "image" ? " active" : "")} onClick={() => setAppMode("image")}>
+              🖼️ Image
+            </button>
           </div>
         </header>
 
+        {appMode === "image" ? (
+          <ImageGenPanel />
+        ) : (
+          <>
         <div className="chat-scroll" ref={scrollRef}>
           {loadingHistory ? (
             <div className="empty-state">
@@ -295,6 +432,9 @@ export default function Home() {
                   <div className={"bubble " + (m.role === "error" ? "error" : m.role === "user" ? "user" : "ai")}>
                     <MessageContent text={m.content} />
                   </div>
+                  {m.debugInfo && (
+                    <div style={{ fontSize: "10px", color: "#6b6b6b", marginTop: "2px" }}>{m.debugInfo}</div>
+                  )}
                 </div>
               </div>
             ))
@@ -335,6 +475,8 @@ export default function Home() {
           </div>
           <div className="input-footer">AI bisa membuat kesalahan. Verifikasi info penting.</div>
         </div>
+          </>
+        )}
       </div>
       <GlobalStyle />
     </div>
@@ -404,6 +546,48 @@ function GlobalStyle() {
       .hamburger svg { width: 20px; height: 20px; }
       header h1 { font-size: 14px; font-weight: 600; }
       .current-desc { font-size: 12px; color: var(--muted); }
+      .mode-tabs { margin-left: auto; display: flex; gap: 6px; flex-shrink: 0; }
+      .mode-tab {
+        background: var(--surface2); border: 1px solid var(--border); color: var(--muted);
+        padding: 6px 12px; border-radius: 18px; font-size: 12.5px; cursor: pointer; white-space: nowrap;
+      }
+      .mode-tab.active { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 600; }
+
+      .image-gen-panel { flex: 1; overflow-y: auto; }
+      .image-gen-scroll { max-width: 640px; margin: 0 auto; padding: 20px; }
+      .image-gen-form { display: flex; flex-direction: column; gap: 8px; }
+      .image-gen-label { font-size: 12px; font-weight: 600; color: var(--muted); margin-top: 10px; }
+      .image-gen-prompt {
+        background: var(--surface2); border: 1px solid var(--border); color: var(--text);
+        border-radius: 10px; padding: 12px; font-size: 14px; font-family: inherit; resize: vertical;
+      }
+      .image-gen-prompt:focus { border-color: var(--accent); outline: none; }
+      .upload-btn {
+        background: var(--surface2); border: 1px dashed var(--border); color: var(--muted);
+        padding: 14px; border-radius: 10px; font-size: 13.5px; cursor: pointer; text-align: center;
+      }
+      .upload-btn:hover { border-color: var(--accent); color: var(--text); }
+      .upload-preview-wrap { position: relative; display: inline-block; }
+      .upload-preview { max-width: 100%; max-height: 240px; border-radius: 10px; display: block; }
+      .upload-remove-btn {
+        position: absolute; top: 8px; right: 8px; background: rgba(0,0,0,0.7); color: #fff;
+        border: none; padding: 5px 10px; border-radius: 14px; font-size: 11px; cursor: pointer;
+      }
+      .generate-btn {
+        background: var(--accent); color: #fff; border: none; padding: 13px; border-radius: 10px;
+        font-size: 14.5px; font-weight: 600; cursor: pointer; margin-top: 8px;
+      }
+      .generate-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+      .image-gen-error {
+        background: #3b1a1a; border: 1px solid #7f1d1d; color: #fca5a5;
+        padding: 10px 12px; border-radius: 8px; font-size: 13px; margin-top: 8px;
+      }
+      .result-wrap { margin-top: 6px; }
+      .result-image { max-width: 100%; border-radius: 12px; display: block; margin-bottom: 10px; }
+      .download-btn {
+        display: inline-block; background: var(--surface2); border: 1px solid var(--border); color: var(--text);
+        padding: 10px 18px; border-radius: 10px; font-size: 13.5px; text-decoration: none; text-align: center;
+      }
 
       .chat-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 24px 0; }
       .empty-state { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; gap: 10px; color: var(--muted); text-align: center; padding: 20px; }
