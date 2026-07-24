@@ -19,13 +19,13 @@ export const config = {
 async function uploadTempImage(buffer) {
   const formData = new FormData();
   const blob = new Blob([buffer], { type: "image/png" });
-  formData.append("file", blob, "input.png");
+  formData.append("reqtype", "fileupload");
+  formData.append("time", "1h"); // file otomatis terhapus setelah 1 jam, cukup untuk kita baca sekali
+  formData.append("fileToUpload", blob, "input.png");
 
-  const res = await fetch("https://0x0.st", {
+  const res = await fetch("https://litterbox.catbox.moe/resources/internals/api.php", {
     method: "POST",
     headers: {
-      // 0x0.st menolak request tanpa User-Agent yang jelas (default fetch di Node
-      // kadang enggak kirim UA yang mereka anggap valid).
       "User-Agent": "SpectreAI-ImageUploader/1.0 (+https://2d-rpg-one.vercel.app)",
     },
     body: formData,
@@ -35,6 +35,9 @@ async function uploadTempImage(buffer) {
     throw new Error("Gagal upload gambar sementara (status " + res.status + "): " + errText);
   }
   const url = (await res.text()).trim();
+  if (!url.startsWith("http")) {
+    throw new Error("Upload gambar sementara gagal: " + url);
+  }
   return url;
 }
 
