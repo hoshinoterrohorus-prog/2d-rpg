@@ -145,7 +145,7 @@ function ImageGenPanel() {
         setResultUrl(data.imageUrl);
       }
     } catch (e) {
-      setError("Koneksi gagal. Coba lagi.");
+      setError("Koneksi gagal: " + (e?.message || "unknown error") + ". Coba lagi.");
     }
 
     setGenerating(false);
@@ -643,3 +643,4 @@ function GlobalStyle() {
     `}</style>
   );
 }
+
