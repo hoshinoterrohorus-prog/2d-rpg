@@ -59,13 +59,14 @@ export default async function handler(req, res) {
 
     if (imageBase64) {
       // Ada foto yang diupload -> pakai model "kontext" (image-to-image editing).
-      // Model ini butuh URL gambar, jadi kita upload dulu ke hosting sementara.
+      // Model ini cuma tersedia lewat host gen.pollinations.ai (bukan image.pollinations.ai
+      // yang lama), dan wajib pakai API key terdaftar.
       const base64Data = imageBase64.split(",")[1] || imageBase64;
       const buffer = Buffer.from(base64Data, "base64");
       const tempUrl = await uploadTempImage(buffer);
 
       fetchUrl =
-        "https://image.pollinations.ai/prompt/" +
+        "https://gen.pollinations.ai/image/" +
         encodeURIComponent(prompt) +
         "?model=kontext&image=" +
         encodeURIComponent(tempUrl) +
