@@ -1,6 +1,19 @@
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "./auth/[...nextauth]";
 
+// Naikkan batas waktu eksekusi fungsi (alur edit foto manggil 2 API eksternal
+// berurutan yang bisa lebih dari 10 detik default Vercel), dan naikkan limit
+// ukuran body request (default Next.js cuma 1MB, sedangkan foto yang di-base64
+// gampang lebih besar dari itu).
+export const config = {
+  maxDuration: 60,
+  api: {
+    bodyParser: {
+      sizeLimit: "10mb",
+    },
+  },
+};
+
 // Upload gambar sementara ke 0x0.st (hosting file gratis, tanpa key) supaya kita
 // punya URL publik yang bisa dipakai model "kontext" (yang butuh URL, bukan file upload).
 async function uploadTempImage(buffer) {
