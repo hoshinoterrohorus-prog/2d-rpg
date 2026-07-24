@@ -8,8 +8,19 @@ async function uploadTempImage(buffer) {
   const blob = new Blob([buffer], { type: "image/png" });
   formData.append("file", blob, "input.png");
 
-  const res = await fetch("https://0x0.st", { method: "POST", body: formData });
-  if (!res.ok) throw new Error("Gagal upload gambar sementara (status " + res.status + ")");
+  const res = await fetch("https://0x0.st", {
+    method: "POST",
+    headers: {
+      // 0x0.st menolak request tanpa User-Agent yang jelas (default fetch di Node
+      // kadang enggak kirim UA yang mereka anggap valid).
+      "User-Agent": "SpectreAI-ImageUploader/1.0 (+https://2d-rpg-one.vercel.app)",
+    },
+    body: formData,
+  });
+  if (!res.ok) {
+    const errText = await res.text().catch(() => "");
+    throw new Error("Gagal upload gambar sementara (status " + res.status + "): " + errText);
+  }
   const url = (await res.text()).trim();
   return url;
 }
