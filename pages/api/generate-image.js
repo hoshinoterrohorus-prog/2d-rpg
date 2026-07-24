@@ -1,6 +1,19 @@
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "./auth/[...nextauth]";
 
+// Upload gambar sementara ke 0x0.st (hosting file gratis, tanpa key) supaya kita
+// punya URL publik yang bisa dipakai model "kontext" (yang butuh URL, bukan file upload).
+async function uploadTempImage(buffer) {
+  const formData = new FormData();
+  const blob = new Blob([buffer], { type: "image/png" });
+  formData.append("file", blob, "input.png");
+
+  const res = await fetch("https://0x0.st", { method: "POST", body: formData });
+  if (!res.ok) throw new Error("Gagal upload gambar sementara (status " + res.status + ")");
+  const url = (await res.text()).trim();
+  return url;
+}
+
 export default async function handler(req, res) {
   if (req.method !== "POST") return res.status(405).end();
 
@@ -14,61 +27,49 @@ export default async function handler(req, res) {
     return res.status(400).json({ error: "Prompt wajib diisi." });
   }
 
-  if (!process.env.POLLINATIONS_API_KEY) {
-    return res.status(500).json({ error: "POLLINATIONS_API_KEY belum diset di server." });
-  }
-
   try {
-    let response;
+    let fetchUrl;
 
     if (imageBase64) {
-      // Ada gambar yang diupload -> pakai model "kontext" (image-to-image editing).
+      // Ada foto yang diupload -> pakai model "kontext" (image-to-image editing).
+      // Model ini butuh URL gambar, jadi kita upload dulu ke hosting sementara.
       const base64Data = imageBase64.split(",")[1] || imageBase64;
       const buffer = Buffer.from(base64Data, "base64");
-      const blob = new Blob([buffer], { type: "image/png" });
+      const tempUrl = await uploadTempImage(buffer);
 
-      const formData = new FormData();
-      formData.append("prompt", prompt);
-      formData.append("model", "kontext");
-      formData.append("image[]", blob, "input.png");
-
-      response = await fetch("https://gen.pollinations.ai/v1/images/edits", {
-        method: "POST",
-        headers: { Authorization: `Bearer ${process.env.POLLINATIONS_API_KEY}` },
-        body: formData,
-      });
+      fetchUrl =
+        "https://image.pollinations.ai/prompt/" +
+        encodeURIComponent(prompt) +
+        "?model=kontext&image=" +
+        encodeURIComponent(tempUrl) +
+        "&width=1024&height=1024&nologo=true";
     } else {
-      // Tidak ada gambar -> generate dari teks saja pakai model "flux" (gratis, unlimited).
-      response = await fetch("https://gen.pollinations.ai/v1/images/generations", {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${process.env.POLLINATIONS_API_KEY}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          prompt,
-          model: "flux",
-          size: "1024x1024",
-          response_format: "url",
-        }),
-      });
+      // Tidak ada foto -> generate dari teks pakai model "flux" (gratis, unlimited, 0 pollen).
+      fetchUrl =
+        "https://image.pollinations.ai/prompt/" +
+        encodeURIComponent(prompt) +
+        "?model=flux&width=1024&height=1024&nologo=true";
     }
 
-    if (!response.ok) {
-      const errText = await response.text();
-      return res.status(500).json({ error: `Pollinations gagal (status ${response.status}): ${errText}` });
+    const headers = {};
+    if (process.env.POLLINATIONS_API_KEY) {
+      headers.Authorization = `Bearer ${process.env.POLLINATIONS_API_KEY}`;
     }
 
-    const data = await response.json();
-    const imageUrl = data?.data?.[0]?.url;
+    const imgRes = await fetch(fetchUrl, { headers });
 
-    if (!imageUrl) {
-      return res.status(500).json({ error: "Respons tidak berisi URL gambar." });
+    if (!imgRes.ok) {
+      const errText = await imgRes.text().catch(() => "");
+      return res.status(500).json({ error: `Pollinations gagal (status ${imgRes.status}): ${errText}` });
     }
 
-    return res.status(200).json({ imageUrl, model: imageBase64 ? "kontext" : "flux" });
+    const contentType = imgRes.headers.get("content-type") || "image/jpeg";
+    const arrayBuffer = await imgRes.arrayBuffer();
+    const base64Image = Buffer.from(arrayBuffer).toString("base64");
+    const dataUrl = `data:${contentType};base64,${base64Image}`;
+
+    return res.status(200).json({ imageUrl: dataUrl, model: imageBase64 ? "kontext" : "flux" });
   } catch (e) {
     return res.status(500).json({ error: "Server error: " + e.message });
   }
 }
-
